@@ -31,14 +31,24 @@
     if (!el) return;
     const KEY = 'pokerok_fomo_deadline';
     const WINDOW = 60 * 60 * 1000; // 60 minutes
-    function deadline() {
-      let d = parseInt(localStorage.getItem(KEY) || '', 10);
-      if (!d || isNaN(d) || d - Date.now() > WINDOW) { d = Date.now() + WINDOW; localStorage.setItem(KEY, d); }
-      return d;
+    function readStoredDeadline() {
+      try { return parseInt(localStorage.getItem(KEY) || '', 10); }
+      catch (_) { return NaN; }
+    }
+    function storeDeadline(value) {
+      try { localStorage.setItem(KEY, String(value)); }
+      catch (_) { /* Keep the countdown running in memory when storage is unavailable. */ }
+    }
+    let currentDeadline = readStoredDeadline();
+    function restart(now) {
+      currentDeadline = now + WINDOW;
+      storeDeadline(currentDeadline);
+      return currentDeadline;
     }
     function tick() {
-      let left = Math.floor((deadline() - Date.now()) / 1000);
-      if (left <= 0) { localStorage.setItem(KEY, Date.now() + WINDOW); left = WINDOW / 1000; } // soft restart
+      const now = Date.now();
+      if (!Number.isFinite(currentDeadline) || currentDeadline <= now || currentDeadline - now > WINDOW) restart(now);
+      const left = Math.max(1, Math.ceil((currentDeadline - now) / 1000));
       el.textContent = pad(Math.floor(left / 60)) + ':' + pad(left % 60);
     }
     tick(); setInterval(tick, 1000);

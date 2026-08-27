@@ -42,14 +42,24 @@
     const el = document.getElementById('fomo-clock');
     if (!el) return;
     const KEY = 'pokerok_fomo_deadline', WINDOW = 60 * 60 * 1000;
-    const deadline = () => {
-      let d = parseInt(localStorage.getItem(KEY) || '', 10);
-      if (!d || isNaN(d) || d - Date.now() > WINDOW) { d = Date.now() + WINDOW; localStorage.setItem(KEY, d); }
-      return d;
+    const readStoredDeadline = () => {
+      try { return parseInt(localStorage.getItem(KEY) || '', 10); }
+      catch (_) { return NaN; }
+    };
+    const storeDeadline = (value) => {
+      try { localStorage.setItem(KEY, String(value)); }
+      catch (_) { /* Keep the countdown running in memory when storage is unavailable. */ }
+    };
+    let currentDeadline = readStoredDeadline();
+    const restart = (now) => {
+      currentDeadline = now + WINDOW;
+      storeDeadline(currentDeadline);
+      return currentDeadline;
     };
     function tick() {
-      let s = Math.floor((deadline() - Date.now()) / 1000);
-      if (s <= 0) { localStorage.setItem(KEY, Date.now() + WINDOW); s = WINDOW / 1000; }
+      const now = Date.now();
+      if (!Number.isFinite(currentDeadline) || currentDeadline <= now || currentDeadline - now > WINDOW) restart(now);
+      const s = Math.max(1, Math.ceil((currentDeadline - now) / 1000));
       el.textContent = pad(Math.floor(s / 60)) + ':' + pad(s % 60);
     }
     tick(); setInterval(tick, 1000);
